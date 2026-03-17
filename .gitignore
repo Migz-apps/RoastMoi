@@ -1,0 +1,45 @@
+# --- General ---
+.DS_Store
+Thumbs.db
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.log
+
+# --- React / Frontend (Node) ---
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.cache/
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/.vercel
+frontend/.netlify
+
+# --- Python / Backend ---
+backend/__pycache__/
+backend/*.py[cod]
+backend/*$py.class
+backend/.venv/
+backend/venv/
+backend/env/
+backend/ENV/
+backend/.pytest_cache/
+backend/.ipynb_checkpoints/
+backend/instance/
+backend/.webassets-cache
+
+# --- Databases ---
+*.sqlite
+*.db
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# --- IDEs ---
+.vscode/
+.idea/
+*.swp
+*.swo
