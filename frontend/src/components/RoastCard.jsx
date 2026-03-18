@@ -1,45 +1,42 @@
 import React, { useState } from 'react';
-import { Heart, MessageCircle, Share2 } from 'lucide-react';
+import { Heart, MessageCircle, Send } from 'lucide-react';
 import Comment from './Comment';
 
 const RoastCard = ({ post }) => {
-  const [likes, setLikes] = useState(post.likes || 0);
+  const [liked, setLiked] = useState(false);
   const [showComments, setShowComments] = useState(false);
 
   return (
-    <div className="bg-gray-950 border border-gray-900 rounded-xl overflow-hidden mb-8 max-w-md mx-auto">
-      {/* Header */}
-      <div className="p-4 flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-red-600 to-orange-400" />
+    <div className="bg-[var(--card)] rounded-[2.5rem] border border-gray-800/50 overflow-hidden shadow-2xl transition-transform hover:scale-[1.01]">
+      <div className="p-6 flex items-center gap-3">
+        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-500" />
         <span className="font-bold text-sm tracking-tight">{post.username}</span>
       </div>
 
-      {/* Image */}
-      <img src={post.imageUrl} alt="Target" className="w-full aspect-square object-cover border-y border-gray-900" />
+      <img src={post.imageUrl} alt="Roast" className="w-full aspect-square object-cover" />
 
-      {/* Actions */}
-      <div className="p-4">
-        <div className="flex gap-4 mb-3">
-          <Heart className="cursor-pointer hover:text-red-500 transition" onClick={() => setLikes(l => l + 1)} />
-          <MessageCircle className="cursor-pointer hover:text-blue-400" onClick={() => setShowComments(!showComments)} />
-          <Share2 className="ml-auto cursor-pointer" />
+      <div className="p-8">
+        <div className="flex gap-6 mb-6">
+          <Heart 
+            className={`cursor-pointer transition-all ${liked ? 'fill-red-500 text-red-500 scale-125' : 'hover:text-red-400'}`} 
+            onClick={() => setLiked(!liked)} 
+          />
+          <MessageCircle className="cursor-pointer hover:text-[var(--accent)]" onClick={() => setShowComments(!showComments)} />
+          <Send className="ml-auto cursor-pointer hover:text-[var(--accent)]" />
         </div>
-        <p className="text-sm font-bold mb-1">{likes} spicy likes</p>
         
-        {/* The Roast Text */}
-        <p className="text-sm leading-relaxed">
-          <span className="font-bold text-red-500 mr-2">ROASTBOT:</span>
-          {post.roastText}
-        </p>
+        <div className="mb-6">
+          <span className="text-[var(--accent)] font-black text-xs uppercase mr-2">RoastBot 1.0 —</span>
+          <span className="text-sm font-medium leading-relaxed">{post.roastText}</span>
+        </div>
 
-        {/* Comment Section Toggle */}
         {showComments && (
-          <div className="mt-4 pt-4 border-t border-gray-900">
-            {post.comments?.map((c, i) => <Comment key={i} user={c.user} text={c.text} />)}
+          <div className="mt-6 space-y-2 border-t border-gray-800 pt-6">
+            {post.comments?.map((c, i) => <Comment key={i} {...c} />)}
             <input 
               type="text" 
-              placeholder="Add a comment..." 
-              className="w-full bg-transparent text-xs mt-2 outline-none text-gray-400"
+              placeholder="Add your sting..." 
+              className="w-full bg-black/20 p-4 rounded-2xl text-xs outline-none focus:ring-1 ring-[var(--accent)]"
             />
           </div>
         )}

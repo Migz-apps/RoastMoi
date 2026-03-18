@@ -1,19 +1,69 @@
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  margin: 0;
-  background-color: #000000;
-  color: #ffffff;
-  -webkit-font-smoothing: antialiased;
+:root {
+  --bg: #f1f5f9; /* Ice Blue - Clean & Modern */
+  --text: #0f172a; /* Midnight Navy */
+  --accent: #6366f1; /* Modern Indigo */
+  --card: #ffffff;
 }
 
-/* Custom scrollbar for a gamer look */
-::-webkit-scrollbar {
-  width: 5px;
+.dark {
+  --bg: #020617; /* Deepest Void */
+  --text: #f8fafc;
+  --accent: #818cf8; /* Light Indigo */
+  --card: #0f172a;
 }
-::-webkit-scrollbar-thumb {
-  background: #dc2626;
-  border-radius: 10px;
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Quicksand', sans-serif;
+  overflow-x: hidden;
+  /* Smooth color shifting when changing modes or pages */
+  transition: background-color 0.5s ease, color 0.5s ease;
+}
+
+/* Typography Overrides */
+h1, h2, h3, button {
+  letter-spacing: -0.02em;
+}
+
+/* Custom Heart Slider (Updated colors) */
+.heart-range {
+  -webkit-appearance: none;
+  background: transparent;
+}
+.heart-range::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(99, 102, 241, 0.1);
+  border-radius: 12px;
+}
+.heart-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 20px;
+  width: 20px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  margin-top: -7px;
+  box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+  transition: transform 0.2s ease;
+}
+.heart-range::-webkit-slider-thumb:active {
+  transform: scale(1.2);
+}
+
+/* Utility: Hide Scrollbars */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

@@ -1,14 +1,19 @@
 # --- General ---
 .DS_Store
+.DS_Store?
+._*
 Thumbs.db
+desktop.ini
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 *.log
+*.gz
 
 # --- React / Frontend (Node) ---
+node_modules/
 frontend/node_modules/
 frontend/dist/
 frontend/build/
@@ -18,6 +23,13 @@ frontend/yarn-debug.log*
 frontend/yarn-error.log*
 frontend/.vercel
 frontend/.netlify
+# Added for Vite/Next.js/Turbo
+.next/
+out/
+.turbo/
+.eslintcache
+.stylelintcache
+frontend/coverage/
 
 # --- Python / Backend ---
 backend/__pycache__/
@@ -31,15 +43,44 @@ backend/.pytest_cache/
 backend/.ipynb_checkpoints/
 backend/instance/
 backend/.webassets-cache
+# Added for Python Distributions & Eggs
+backend/build/
+backend/develop-eggs/
+backend/dist/
+backend/downloads/
+backend/eggs/
+backend/.eggs/
+backend/lib/
+backend/lib64/
+backend/parts/
+backend/sdist/
+backend/var/
+backend/wheels/
+backend/*.egg-info/
+backend/.installed.cfg
+backend/*.egg
 
 # --- Databases ---
 *.sqlite
 *.db
+*.dump
 backend/uploads/*
 !backend/uploads/.gitkeep
 
 # --- IDEs ---
 .vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
 .idea/
 *.swp
 *.swo
+*.sublime-project
+*.sublime-workspace
+
+# --- Version Control ---
+.git/
+.hg/
+.svn/
