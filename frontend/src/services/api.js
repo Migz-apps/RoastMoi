@@ -1,4 +1,4 @@
-import axios from 'axios';
+import api from '.../api/axiosConfig.js';
 
 const API_URL = 'http://localhost:5000'; // Your Python server address
 

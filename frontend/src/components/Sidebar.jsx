@@ -1,18 +1,26 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Home, Upload, Trophy, Layers, User, Users, LogOut } from 'lucide-react';
+import api from '../api/axiosConfig'; // Import our new custom api
 import LogoutPopup from './LogoutPopup';
 
 const Sidebar = () => {
   const [hover, setHover] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const navigate = useNavigate();
   const location = useLocation();
 
-  const handleLogout = () => {
-    localStorage.removeItem('isAuthenticated');
-    setShowConfirm(false);
-    window.location.href = "/login"; // Force reload to clear all states
+  const handleLogout = async () => {
+    try {
+      // 1. Tell backend to revoke tokens and clear cookies
+      await api.post('/auth/logout');
+    } catch (err) {
+      console.error("Logout cleanup failed", err);
+    } finally {
+      // 2. Clear frontend state regardless of backend success
+      localStorage.removeItem('isAuthenticated');
+      setShowConfirm(false);
+      window.location.href = "/login";
+    }
   };
 
   const items = [
@@ -26,16 +34,15 @@ const Sidebar = () => {
 
   return (
     <>
-      {/* Overlay to close popup when clicking outside */}
       {showConfirm && (
-        <div className="fixed inset-0 z-[90]" onClick={() => setShowConfirm(false)} />
+        <div className="fixed inset-0 z-[90] bg-black/20 backdrop-blur-sm" onClick={() => setShowConfirm(false)} />
       )}
 
       <aside 
         onMouseEnter={() => setHover(true)} 
         onMouseLeave={() => setHover(false)}
         className={`fixed left-4 top-4 bottom-4 transition-all duration-500 z-[95] hidden md:flex flex-col py-8 rounded-[2.5rem] shadow-2xl shadow-indigo-500/5
-        ${hover ? 'w-64 bg-[var(--card)]' : 'w-20 bg-transparent'}`}
+        ${hover ? 'w-64 bg-[var(--card)] border border-white/5' : 'w-20 bg-transparent'}`}
       >
         <div className={`mb-12 px-8 font-black text-2xl text-[var(--accent)] italic transition-all ${hover ? 'opacity-100' : 'opacity-0'}`}>
           RoastMoi
