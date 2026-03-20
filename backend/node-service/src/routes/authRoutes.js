@@ -1,48 +1,41 @@
-const express      = require('express');
-const router       = express.Router();
-const authController = require('../controllers/authController');
-const auth           = require('../middleware/authMiddleware');
-const { authLimiter }        = require('../middleware/rateLimiter');
+const express           = require('express');
+const router            = express.Router();
+const authController    = require('../controllers/authController');
+const passkeyController = require('../controllers/passkeyController');
+const googleAuth        = require('../controllers/googleAuthController');
+const auth              = require('../middleware/authMiddleware');
+const { authLimiter, forgotPasswordLimiter } = require('../middleware/rateLimiter');
 const { validateEmailBasics } = require('../middleware/validator');
 
-// ─── Signup Flow ──────────────────────────────────────────────────────────────
-// Step 1: validate email domain then send OTP
-router.post(
-  '/signup/request-otp',
-  authLimiter,
-  validateEmailBasics,
-  authController.requestSignupOTP
-);
+// Signup
+router.post('/signup/request-otp', authLimiter, validateEmailBasics, authController.requestSignupOTP);
+router.post('/signup/verify',      authLimiter, authController.signup);
 
-// Step 2: verify OTP and create account
-router.post(
-  '/signup/verify',
-  authLimiter,
-  authController.signup
-);
+// Password login
+router.post('/login', authLimiter, authController.login);
 
-// ─── Login Flow ───────────────────────────────────────────────────────────────
-// Password or fingerprint — identifier can be username OR email
-router.post(
-  '/login',
-  authLimiter,
-  authController.login
-);
+// Passkey / fingerprint
+router.post('/passkey/register-options', passkeyController.registerOptions);
+router.post('/passkey/register-verify',  passkeyController.registerVerify);
+router.post('/passkey/login-options',    passkeyController.loginOptions);
+router.post('/passkey/login-verify',     authLimiter, passkeyController.loginVerify);
 
-// Dedicated fingerprint endpoint (same controller, kept separate for clarity)
-router.post(
-  '/login/fingerprint',
-  authLimiter,
-  authController.login
-);
+// Password reset
+router.post('/forgot-password', forgotPasswordLimiter, authController.forgotPassword);
+router.post('/reset-password',  authLimiter,            authController.resetPassword);
 
-// ─── Session Management ───────────────────────────────────────────────────────
+// Session
 router.post('/logout',  authController.logout);
 router.post('/refresh', authController.refresh);
 router.get('/me',  auth, authController.getMe);
 
-// ─── Social OAuth ─────────────────────────────────────────────────────────────
-router.get('/google', authController.googleAuth);
-router.get('/apple',  authController.appleAuth);
+// Google OAuth
+router.get('/google',          googleAuth.googleRedirect);
+router.get('/google/callback', googleAuth.googleCallback);
+
+// Apple (placeholder)
+router.get('/apple', (req, res) =>
+  res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:5173'}/login?error=apple_coming_soon`)
+);
 
 module.exports = router;

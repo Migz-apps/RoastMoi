@@ -4,11 +4,30 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RoastMoi | Get Cooked</title>
+    <title>RoastMoi</title>
+
+    <!--
+      Blocking theme script — runs BEFORE any CSS or React loads.
+      This is the only reliable way to prevent a flash of the wrong theme.
+      It reads the OS preference and applies the class to <html> immediately.
+      A stored user override (from the Profile toggle) takes priority over the OS.
+    -->
+    <script>
+      (function () {
+        try {
+          var override = localStorage.getItem('themeOverride');
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = override ? override === 'dark' : prefersDark;
+          document.documentElement.classList.add(isDark ? 'dark' : 'light');
+        } catch (e) {
+          // localStorage unavailable (private browsing edge case) — default to light
+          document.documentElement.classList.add('light');
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
-    
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

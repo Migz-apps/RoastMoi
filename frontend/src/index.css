@@ -4,36 +4,54 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --bg: #f1f5f9; /* Ice Blue - Clean & Modern */
-  --text: #0f172a; /* Midnight Navy */
-  --accent: #6366f1; /* Modern Indigo */
-  --card: #ffffff;
+/* ─── Light theme (default) ───────────────────────────────────────────────── */
+:root,
+html.light {
+  --bg:     #f1f5f9;   /* Ice Blue  */
+  --text:   #0f172a;   /* Midnight Navy */
+  --accent: #6366f1;   /* Indigo */
+  --card:   #ffffff;
 }
 
-.dark {
-  --bg: #020617; /* Deepest Void */
-  --text: #f8fafc;
-  --accent: #818cf8; /* Light Indigo */
-  --card: #0f172a;
+/* ─── Dark theme ──────────────────────────────────────────────────────────── */
+html.dark {
+  --bg:     #020617;   /* Deepest Void */
+  --text:   #f8fafc;
+  --accent: #818cf8;   /* Light Indigo */
+  --card:   #0f172a;
 }
 
+/*
+ * Fallback: if neither .dark nor .light class is present yet
+ * (the very first paint before main.jsx runs) respect the OS preference
+ * so there is never a flash of the wrong theme.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --bg:     #020617;
+    --text:   #f8fafc;
+    --accent: #818cf8;
+    --card:   #0f172a;
+  }
+}
+
+/* ─── Base ────────────────────────────────────────────────────────────────── */
 body {
   margin: 0;
   background-color: var(--bg);
   color: var(--text);
   font-family: 'Quicksand', sans-serif;
   overflow-x: hidden;
-  /* Smooth color shifting when changing modes or pages */
-  transition: background-color 0.5s ease, color 0.5s ease;
+  /* Smooth theme transition */
+  transition: background-color 0.4s ease, color 0.4s ease;
 }
 
-/* Typography Overrides */
+/* ─── Typography ──────────────────────────────────────────────────────────── */
 h1, h2, h3, button {
   letter-spacing: -0.02em;
 }
 
-/* Custom Heart Slider (Updated colors) */
+/* ─── Heart slider ────────────────────────────────────────────────────────── */
 .heart-range {
   -webkit-appearance: none;
   background: transparent;
@@ -59,10 +77,8 @@ h1, h2, h3, button {
   transform: scale(1.2);
 }
 
-/* Utility: Hide Scrollbars */
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
+/* ─── Scrollbar ───────────────────────────────────────────────────────────── */
+.scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;

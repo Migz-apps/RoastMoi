@@ -10,6 +10,7 @@ import Groups from './pages/Groups';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import { Loader2 } from 'lucide-react';
+import ResetPassword from './pages/ResetPassword';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(null); // null = loading state
@@ -73,6 +74,10 @@ function App() {
               path="/" 
               element={isAuthenticated ? <Home /> : <Navigate to="/login" replace />} 
             />
+            <Route 
+              path="/reset-password" 
+              element={!isAuthenticated ? <ResetPassword /> : <Navigate to="/" replace />} 
+             />
             <Route 
               path="/upload" 
               element={isAuthenticated ? <Upload /> : <Navigate to="/login" replace />} 
