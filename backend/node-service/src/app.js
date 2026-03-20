@@ -27,5 +27,7 @@ app.use('/api/auth', authRoutes); // authLimiter is applied inside authRoutes or
 app.use('/api/groups', groupRoutes);
 app.use('/api/roasts', roastRoutes);
 
+origin: ['http://localhost:5173', 'https://accounts.google.com']
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 Secure Node Brain running on port ${PORT}`));
