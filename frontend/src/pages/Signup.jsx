@@ -39,16 +39,15 @@ const validatePassword = (p) =>
   /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{6,}$/.test(p);
 const ALLOWED_DOMAINS = ['gmail.com', 'protonmail.com', 'tuta.com', 'hey.com'];
 
-// Fingerprint status messages shown inside the scan button
 const FP_STATUS = {
-  idle:       'Tap to register fingerprint · fingerprint only',
-  scanning:   'Keep your finger on the sensor…',
-  success:    'Fingerprint registered ✓ — tap to re-scan',
-  fail:       'Not recognised — tap to try again',
+  idle:     'Tap to register fingerprint · fingerprint only',
+  scanning: 'Keep your finger on the sensor…',
+  success:  'Fingerprint registered ✓ — tap to re-scan',
+  fail:     'Not recognised — tap to try again',
 };
 
 const Signup = () => {
-  const [step, setStep]             = useState('form'); // 'form' | 'otp'
+  const [step, setStep]             = useState('form');
   const [authMethod, setAuthMethod] = useState('password');
   const [formData, setFormData]     = useState({ username: '', email: '', password: '' });
   const [agreedToRules, setAgreedToRules] = useState(false);
@@ -57,34 +56,37 @@ const Signup = () => {
   const [isLoading, setIsLoading]   = useState(false);
   const [error, setError]           = useState('');
 
-  // Fingerprint registration state
-  const [fpStatus, setFpStatus]     = useState('idle'); // idle|scanning|success|fail
-  const [fpCredential, setFpCredential] = useState(null); // stored after register
+  // Fingerprint state — fully independent from the OTP/verify flow
+  const [fpStatus, setFpStatus]           = useState('idle');
+  const [fpCredentialRawId, setFpCredentialRawId] = useState(null);
 
   const { registerFingerprint, isSupported } = useWebAuthn();
 
-  const set = (key) => (e) =>
-    setFormData((p) => ({ ...p, [key]: e.target.value }));
+  const set = (key) => (e) => setFormData((p) => ({ ...p, [key]: e.target.value }));
 
   const handleSocialSignup = (provider) => {
     window.location.href = `http://localhost:5000/api/auth/${provider}`;
   };
 
-  // ── Register fingerprint (during form step so user knows it worked) ────────
+  // Reset fingerprint state when switching to password
+  const switchAuthMethod = (method) => {
+    setAuthMethod(method);
+    setError('');
+    if (method === 'password') {
+      setFpStatus('idle');
+      setFpCredentialRawId(null);
+    }
+  };
+
+  // Fingerprint scan — only triggered by the user tapping the button
   const handleFpScan = async () => {
-    if (!isSupported) {
-      setError('Fingerprint not supported on this device.');
-      return;
-    }
-    if (!formData.username.trim()) {
-      setError('Enter your alias first so we can link the fingerprint.');
-      return;
-    }
+    if (!isSupported) { setError('Fingerprint not supported on this device.'); return; }
+    if (!formData.username.trim()) { setError('Enter your alias first.'); return; }
     setError('');
     setFpStatus('scanning');
     try {
       const cred = await registerFingerprint(formData.username.trim());
-      setFpCredential(cred);
+      setFpCredentialRawId(cred.rawId); // base64 string
       setFpStatus('success');
     } catch (err) {
       setFpStatus('fail');
@@ -92,7 +94,7 @@ const Signup = () => {
     }
   };
 
-  // ── Step 1: validate → request OTP ────────────────────────────────────────
+  // Step 1 — validate form then request OTP
   const handleRequestOtp = async (e) => {
     e.preventDefault();
     setError('');
@@ -117,7 +119,7 @@ const Signup = () => {
       }
     }
     if (authMethod === 'fingerprint' && fpStatus !== 'success') {
-      setError('Please register your fingerprint first.'); return;
+      setError('Please register your fingerprint first by tapping the sensor above.'); return;
     }
     if (!agreedToRules) {
       setError('Accept the Rules of Engagement to proceed.'); return;
@@ -134,21 +136,22 @@ const Signup = () => {
     }
   };
 
-  // ── Step 2: OTP verified → complete signup ────────────────────────────────
+  // Step 2 — user submits OTP code
+  // THE FIX: no fingerprint calls here whatsoever.
+  // Fingerprint was already registered in handleFpScan above.
+  // We just send the already-stored rawId (or null for password users).
   const handleVerifyOtp = async (otpCode) => {
     setError('');
     setIsLoading(true);
     try {
       await api.post('/auth/signup/verify', {
         username:      formData.username.trim(),
-        email:         formData.email,
+        email:         formData.email.toLowerCase().trim(),
         password:      authMethod === 'password' ? formData.password : undefined,
-        otp:           otpCode,
+        otp:           otpCode.trim(),
         authMethod,
-        // Serialise credential ID for storage — backend stores the verified
-        // credential that was already registered during registerFingerprint
-        credential:    fpCredential ? fpCredential.rawId : null,
-        acceptedRules: agreedToRules,
+        credential:    authMethod === 'fingerprint' ? fpCredentialRawId : null,
+        acceptedRules: true,
       });
       localStorage.setItem('isAuthenticated', 'true');
       window.location.href = '/';
@@ -165,7 +168,6 @@ const Signup = () => {
       <div className="w-full max-w-md p-10 rounded-[3rem] bg-[var(--card)]
                       shadow-2xl shadow-indigo-500/10 border border-white/5">
 
-        {/* Header */}
         <div className="text-center mb-10">
           <div className="inline-block p-4 rounded-3xl bg-indigo-50 dark:bg-white/5
                           text-[var(--accent)] mb-4">
@@ -177,7 +179,6 @@ const Signup = () => {
                         tracking-[0.3em] mt-2">Enroll for the burn</p>
         </div>
 
-        {/* Error */}
         <AnimatePresence>
           {error && (
             <motion.div key="err"
@@ -191,15 +192,13 @@ const Signup = () => {
           )}
         </AnimatePresence>
 
-        {/* Social */}
         <div className="flex gap-3 mb-6">
           <SocialButton icon={<GoogleIcon />} label="Google"
                         onClick={() => handleSocialSignup('google')} />
-          <SocialButton icon={<AppleIcon />} label="Apple"
+          <SocialButton icon={<AppleIcon />}  label="Apple"
                         onClick={() => setError('Apple sign-in coming soon.')} />
         </div>
 
-        {/* Divider */}
         <div className="flex items-center gap-4 mb-8">
           <div className="flex-1 h-px bg-white/8" />
           <span className="text-[9px] font-black uppercase tracking-[0.3em] opacity-30">
@@ -208,10 +207,8 @@ const Signup = () => {
           <div className="flex-1 h-px bg-white/8" />
         </div>
 
-        {/* Form */}
         <form onSubmit={handleRequestOtp} noValidate className="space-y-5">
 
-          {/* Username */}
           <div className="space-y-1">
             <div className="flex justify-between items-center px-1">
               <label className="text-[10px] font-black uppercase tracking-widest opacity-50">
@@ -229,7 +226,6 @@ const Signup = () => {
                               focus:border-[var(--accent)]/30 transition-all font-semibold" />
           </div>
 
-          {/* Email */}
           <div className="space-y-1">
             <label className="text-[10px] font-black uppercase tracking-widest
                               ml-4 opacity-50 block">Recovery Email</label>
@@ -245,14 +241,13 @@ const Signup = () => {
             </div>
           </div>
 
-          {/* Auth method toggle */}
           <div className="space-y-1">
             <label className="text-[10px] font-black uppercase tracking-widest
                               ml-4 opacity-50 block">Security Method</label>
             <div className="flex gap-2 p-1 bg-black/10 dark:bg-black/20 rounded-2xl">
               {['password', 'fingerprint'].map((m) => (
                 <button key={m} type="button"
-                        onClick={() => { setAuthMethod(m); setError(''); }}
+                        onClick={() => switchAuthMethod(m)}
                         className={`flex-1 py-2.5 rounded-xl text-[10px] font-black
                                     uppercase tracking-widest transition-all duration-300
                                     ${authMethod === m
@@ -264,7 +259,6 @@ const Signup = () => {
             </div>
           </div>
 
-          {/* Password OR Fingerprint */}
           <AnimatePresence mode="wait">
             {authMethod === 'password' ? (
               <motion.div key="pass"
@@ -308,11 +302,11 @@ const Signup = () => {
                       : fpStatus === 'fail'
                         ? <Fingerprint size={36} className="text-red-400" />
                         : <Fingerprint size={36} className="text-[var(--accent)] animate-pulse" />}
-                  <p className="text-[9px] font-black uppercase tracking-widest
+                  <p className={`text-[9px] font-black uppercase tracking-widest
                                 px-8 text-center leading-relaxed
-                                ${fpStatus === 'success' ? 'text-green-500 opacity-80' :
-                                  fpStatus === 'fail' ? 'text-red-400 opacity-80' :
-                                  'opacity-50'}">
+                                ${fpStatus === 'success' ? 'text-green-500 opacity-80'
+                                  : fpStatus === 'fail' ? 'text-red-400 opacity-80'
+                                  : 'opacity-50'}`}>
                     {FP_STATUS[fpStatus]}
                   </p>
                 </button>
@@ -320,7 +314,6 @@ const Signup = () => {
             )}
           </AnimatePresence>
 
-          {/* Rules */}
           <div className="px-2 pt-1">
             <label className="flex items-start gap-3 text-[11px] font-medium
                               leading-tight cursor-pointer opacity-70
@@ -338,7 +331,6 @@ const Signup = () => {
             </label>
           </div>
 
-          {/* Submit */}
           <button type="submit" disabled={isLoading}
                   className="w-full py-5 bg-[var(--accent)] text-white dark:text-black
                              font-black rounded-3xl flex items-center justify-center gap-3
@@ -350,7 +342,6 @@ const Signup = () => {
           </button>
         </form>
 
-        {/* Footer */}
         <p className="text-center mt-8 text-sm font-medium opacity-60">
           Already a member?{' '}
           <Link to="/login"
