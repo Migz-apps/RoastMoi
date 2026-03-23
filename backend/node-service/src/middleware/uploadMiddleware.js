@@ -10,12 +10,12 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 10000000 }, // 10MB
+  limits: { fileSize: 100000000 }, // 100MB for short videos
   fileFilter: (req, file, cb) => {
-    const filetypes = /jpeg|jpg|png|webp/;
+    const filetypes = /jpeg|jpg|png|webp|mp4|mov|webm/;
     const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
     if (extname) return cb(null, true);
-    cb("Error: Images Only!");
+    cb("Error: Only images and short videos are allowed.");
   }
 });
 

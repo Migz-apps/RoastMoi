@@ -1,16 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import api from './api/axiosConfig'; // Ensure the path is correct
+import api from './api/axiosConfig'; 
 
 // Components & Pages
 import Sidebar from './components/Sidebar';
 import Home from './pages/Home';
-import Upload from './pages/Upload';
+import Post from './pages/Post';
 import Groups from './pages/Groups';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import { Loader2 } from 'lucide-react';
 import ResetPassword from './pages/ResetPassword';
+import Profile from './pages/Profile';
+import Compare from './pages/Compare';
+import Leaderboard from './pages/Leaderboard';
+import Search from './pages/Search';
+import Notifications from './pages/Notifications';
+import Chat from './pages/Chat';
+import Create from './pages/Create';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(null); // null = loading state
@@ -18,16 +25,24 @@ function App() {
 
   useEffect(() => {
     const checkAuth = async () => {
+      // 1. Check if we even have a reason to believe the user is logged in
+      const wasLogged = localStorage.getItem('isAuthenticated') === 'true';
+
+      if (!wasLogged) {
+        setIsAuthenticated(false);
+        return;
+      }
+
+      // 2. If localStorage says true, verify with the server
       try {
-        // We use the 'api' instance which has the auto-refresh interceptor logic
         const res = await api.get('/auth/me');
         
-        // If this succeeds, the user is valid (either via current or refreshed token)
-        setIsAuthenticated(true);
+        // Success: User is valid
         setUser(res.data.user);
+        setIsAuthenticated(true);
         localStorage.setItem('isAuthenticated', 'true');
       } catch (err) {
-        // If 401 occurs and interceptor also fails, the user is definitely logged out
+        // Silent failure: Token is dead, or server is down
         setIsAuthenticated(false);
         setUser(null);
         localStorage.removeItem('isAuthenticated');
@@ -55,11 +70,11 @@ function App() {
         {/* Only show Sidebar if authenticated */}
         {isAuthenticated && <Sidebar user={user} />}
         
-        <main className={`flex-1 h-screen overflow-y-auto scrollbar-hide transition-all duration-500 
+        <main className={`flex-1 h-screen overflow-y-auto scrollbar-hide transition-all duration-500 pb-28 md:pb-0
           ${isAuthenticated ? 'md:ml-20' : ''}`}>
           
           <Routes>
-            {/* Public Routes: Redirect to Home if already logged in */}
+            {/* Public Routes */}
             <Route 
               path="/login" 
               element={!isAuthenticated ? <Login /> : <Navigate to="/" replace />} 
@@ -68,26 +83,58 @@ function App() {
               path="/signup" 
               element={!isAuthenticated ? <Signup /> : <Navigate to="/" replace />} 
             />
+            <Route 
+              path="/reset-password" 
+              element={!isAuthenticated ? <ResetPassword /> : <Navigate to="/" replace />} 
+            />
             
-            {/* Protected Routes: Redirect to Login if not authenticated */}
+            {/* Protected Routes */}
             <Route 
               path="/" 
               element={isAuthenticated ? <Home /> : <Navigate to="/login" replace />} 
             />
             <Route 
-              path="/reset-password" 
-              element={!isAuthenticated ? <ResetPassword /> : <Navigate to="/" replace />} 
-             />
-            <Route 
-              path="/upload" 
-              element={isAuthenticated ? <Upload /> : <Navigate to="/login" replace />} 
+              path="/post" 
+              element={isAuthenticated ? <Post /> : <Navigate to="/login" replace />} 
+            />
+            <Route
+              path="/upload"
+              element={<Navigate to="/post" replace />}
             />
             <Route 
               path="/groups" 
               element={isAuthenticated ? <Groups /> : <Navigate to="/login" replace />} 
             />
+            <Route
+              path="/profile"
+              element={isAuthenticated ? <Profile /> : <Navigate to="/login" replace />}
+            />
+            <Route
+              path="/compare"
+              element={isAuthenticated ? <Compare /> : <Navigate to="/login" replace />}
+            />
+            <Route
+              path="/leaderboard"
+              element={isAuthenticated ? <Leaderboard /> : <Navigate to="/login" replace />}
+            />
+            <Route
+              path="/search"
+              element={isAuthenticated ? <Search /> : <Navigate to="/login" replace />}
+            />
+            <Route
+              path="/notifications"
+              element={isAuthenticated ? <Notifications /> : <Navigate to="/login" replace />}
+            />
+            <Route
+              path="/chat"
+              element={isAuthenticated ? <Chat /> : <Navigate to="/login" replace />}
+            />
+            <Route
+              path="/create"
+              element={isAuthenticated ? <Create /> : <Navigate to="/login" replace />}
+            />
             
-            {/* Catch-all: Send users to the appropriate start page */}
+            {/* Catch-all */}
             <Route 
               path="*" 
               element={<Navigate to={isAuthenticated ? "/" : "/login"} replace />} 

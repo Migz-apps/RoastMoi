@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Home, Upload, Trophy, Layers, User, Users, LogOut } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Home, PlusSquare, Trophy, User, Users, LogOut, Search, Bell, MessagesSquare, Sparkles } from 'lucide-react';
 import api from '../api/axiosConfig'; // Import our new custom api
 import LogoutPopup from './LogoutPopup';
 
@@ -24,10 +24,13 @@ const Sidebar = () => {
   };
 
   const items = [
-    { icon: <Home size={22} />, label: "Feed", to: "/" },
-    { icon: <Upload size={22} />, label: "Roast", to: "/upload" },
-    { icon: <Layers size={22} />, label: "VS", to: "/compare" },
-    { icon: <Trophy size={22} />, label: "Shame", to: "/leaderboard" },
+    { icon: <Home size={22} />, label: "Home", to: "/" },
+    { icon: <PlusSquare size={22} />, label: "Post", to: "/post" },
+    { icon: <Sparkles size={22} />, label: "Create", to: "/create" },
+    { icon: <Search size={22} />, label: "Search", to: "/search" },
+    { icon: <Bell size={22} />, label: "Notifications", to: "/notifications" },
+    { icon: <MessagesSquare size={22} />, label: "Chat", to: "/chat" },
+    { icon: <Trophy size={22} />, label: "Standings", to: "/leaderboard" },
     { icon: <User size={22} />, label: "Me", to: "/profile" },
     { icon: <Users size={22} />, label: "Groups", to: "/groups"},
   ];
@@ -81,6 +84,33 @@ const Sidebar = () => {
           </button>
         </div>
       </aside>
+
+      <nav className="fixed bottom-3 left-3 right-3 md:hidden z-[95] bg-[var(--card)]/95 backdrop-blur-xl border border-white/10 rounded-2xl px-2 py-2 shadow-2xl">
+        <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide">
+          {items.map((item, i) => {
+            const isActive = location.pathname === item.to;
+            return (
+              <Link
+                key={i}
+                to={item.to}
+                className={`min-w-16 px-3 py-2 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold uppercase tracking-wider transition-all ${
+                  isActive ? 'bg-[var(--accent)] text-white' : 'opacity-80'
+                }`}
+              >
+                {item.icon}
+                <span className="mt-1">{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            onClick={() => setShowConfirm(true)}
+            className="min-w-16 px-3 py-2 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold uppercase tracking-wider text-red-400"
+          >
+            <LogOut size={22} />
+            <span className="mt-1">Out</span>
+          </button>
+        </div>
+      </nav>
     </>
   );
 };

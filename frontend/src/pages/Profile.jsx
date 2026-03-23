@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Sun, Moon, Bell, ShieldCheck, Edit3 } from 'lucide-react';
 import StealthToggle from '../components/StealthToggle';
+import api from '../api/axiosConfig';
 
 const Profile = () => {
   // ── Theme state — initialise from what main.jsx already applied ──────────
@@ -13,6 +14,12 @@ const Profile = () => {
     () => localStorage.getItem('isStealth') === 'true'
   );
   const [victimTag, setVictimTag] = useState(true);
+  const [myPosts, setMyPosts] = useState([]);
+  const [interactionNotifications] = useState([
+    'Alex_Code commented on your post.',
+    'S_Lila followed you.',
+    'Miguel liked your roast.',
+  ]);
 
   // ── Keep <html> class in sync when user manually toggles ─────────────────
   useEffect(() => {
@@ -44,6 +51,20 @@ const Profile = () => {
   useEffect(() => {
     localStorage.setItem('isStealth', isStealth);
   }, [isStealth]);
+
+  useEffect(() => {
+    const fetchMine = async () => {
+      try {
+        const [meRes, feedRes] = await Promise.all([api.get('/auth/me'), api.get('/roasts/feed')]);
+        const me = meRes.data?.user?.username;
+        const mine = (feedRes.data || []).filter((p) => p.username === me);
+        setMyPosts(mine);
+      } catch (error) {
+        console.error('Profile content fetch failed', error);
+      }
+    };
+    fetchMine();
+  }, []);
 
   // ── Manual theme toggle — mark as user override ───────────────────────────
   const handleThemeToggle = () => {
@@ -165,6 +186,30 @@ const Profile = () => {
                              transition-all flex items-center justify-center gap-3">
             <ShieldCheck size={20} /> Privacy Vault
           </button>
+        </div>
+
+        <div className="mt-10">
+          <h3 className="font-black text-lg mb-3">Interaction Notifications</h3>
+          <div className="space-y-2">
+            {interactionNotifications.map((note, i) => (
+              <div key={i} className="p-4 rounded-2xl bg-indigo-50/40 dark:bg-black/20 text-sm">
+                {note}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-10">
+          <h3 className="font-black text-lg mb-3">My Content</h3>
+          <div className="space-y-3">
+            {myPosts.map((post) => (
+              <div key={post.id} className="p-4 rounded-2xl bg-indigo-50/40 dark:bg-black/20">
+                <p className="text-sm font-bold mb-2">{post.caption || post.roast_text}</p>
+                <div className="text-xs opacity-50">Likes: 0 • Comments: 0</div>
+              </div>
+            ))}
+            {myPosts.length === 0 && <p className="text-sm opacity-50">No content yet.</p>}
+          </div>
         </div>
 
         {/* ── Footer ──────────────────────────────────────────────────── */}
