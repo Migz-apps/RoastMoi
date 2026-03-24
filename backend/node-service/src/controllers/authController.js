@@ -17,6 +17,43 @@ const setAuthCookies = (res, a, r) => {
   res.cookie('refreshToken', r, { httpOnly:true, secure:p, sameSite:'lax', maxAge: 7*24*60*60*1000 });
 };
 
+let profileSchemaReady = false;
+const ensureProfileSchema = async () => {
+  if (profileSchemaReady) return;
+  await db.execute('ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name VARCHAR(255) NULL');
+  await db.execute('ALTER TABLE users ADD COLUMN IF NOT EXISTS is_verified BOOLEAN DEFAULT FALSE');
+  await db.execute('ALTER TABLE users ADD COLUMN IF NOT EXISTS is_stealth BOOLEAN DEFAULT FALSE');
+  await db.execute('ALTER TABLE users ADD COLUMN IF NOT EXISTS notifications_enabled BOOLEAN DEFAULT TRUE');
+  await db.execute(`CREATE TABLE IF NOT EXISTS followers (
+    follower_id INT NOT NULL,
+    following_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (follower_id, following_id),
+    FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE
+  )`);
+  await db.execute(`CREATE TABLE IF NOT EXISTS comments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    roast_id INT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (roast_id) REFERENCES roasts(id) ON DELETE CASCADE
+  )`);
+  await db.execute(`CREATE TABLE IF NOT EXISTS comment_reactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    comment_id INT NOT NULL,
+    user_id INT NOT NULL,
+    reaction_type VARCHAR(50) DEFAULT 'fire',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_comment_reaction (comment_id, user_id),
+    FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`);
+  profileSchemaReady = true;
+};
+
 // ═══ SIGNUP STEP 1 ═══════════════════════════════════════════════════════════
 exports.requestSignupOTP = async (req, res) => {
   const clean = sanitizeInput(req.body);
@@ -232,4 +269,98 @@ exports.logout = async (req, res) => {
     res.clearCookie('refreshToken');
     res.json({ message: 'Identity purged.' });
   } catch { res.status(500).json({ error: 'Logout failed.' }); }
+};
+
+exports.getProfileOverview = async (req, res) => {
+  try {
+    await ensureProfileSchema();
+    const userId = req.user.id;
+
+    const [[user]] = await db.execute(
+      'SELECT id, username, email, full_name, is_verified, is_stealth, notifications_enabled FROM users WHERE id = ?',
+      [userId]
+    );
+    if (!user) return res.status(404).json({ message: 'User not found.' });
+
+    const [[followers]] = await db.execute(
+      'SELECT COUNT(*) AS count FROM followers WHERE following_id = ?',
+      [userId]
+    );
+    const [[following]] = await db.execute(
+      'SELECT COUNT(*) AS count FROM followers WHERE follower_id = ?',
+      [userId]
+    );
+    const [[posts]] = await db.execute('SELECT COUNT(*) AS count FROM roasts WHERE user_id = ?', [userId]);
+    const [[videos]] = await db.execute(
+      "SELECT COUNT(*) AS count FROM roasts WHERE user_id = ? AND media_type = 'video'",
+      [userId]
+    );
+    const [[comments]] = await db.execute('SELECT COUNT(*) AS count FROM comments WHERE user_id = ?', [userId]);
+    const [[tags]] = await db.execute(
+      'SELECT COUNT(*) AS count FROM roasts WHERE roast_text LIKE ?',
+      [`%@${user.username}%`]
+    );
+    const [[victim]] = await db.execute(
+      `SELECT COALESCE(SUM(
+        CASE
+          WHEN (
+            SELECT COUNT(*)
+            FROM comment_reactions cr
+            WHERE cr.comment_id = c.id
+          ) >= 10 THEN 1 ELSE 0
+        END
+      ), 0) AS score
+      FROM comments c
+      WHERE c.user_id = ?`,
+      [userId]
+    );
+
+    res.json({
+      profile: {
+        ...user,
+        followers: Number(followers.count || 0),
+        following: Number(following.count || 0),
+        postCount: Number(posts.count || 0),
+        videoCount: Number(videos.count || 0),
+        commentCount: Number(comments.count || 0),
+        tagCount: Number(tags.count || 0),
+        victimScore: Number(victim.score || 0),
+      },
+    });
+  } catch (err) {
+    console.error('Profile overview error:', err);
+    res.status(500).json({ message: 'Could not load profile.' });
+  }
+};
+
+exports.updateProfile = async (req, res) => {
+  try {
+    await ensureProfileSchema();
+    const userId = req.user.id;
+    const clean = sanitizeInput(req.body);
+    const fullName = clean.fullName || null;
+    const isStealth = clean.isStealth === true || clean.isStealth === 'true';
+    const notificationsEnabled = clean.notificationsEnabled === true || clean.notificationsEnabled === 'true';
+
+    await db.execute(
+      'UPDATE users SET full_name = ?, is_stealth = ?, notifications_enabled = ? WHERE id = ?',
+      [fullName, isStealth, notificationsEnabled, userId]
+    );
+
+    res.json({ message: 'Profile updated.' });
+  } catch (err) {
+    console.error('Update profile error:', err);
+    res.status(500).json({ message: 'Could not update profile.' });
+  }
+};
+
+exports.requestVerificationBadge = async (req, res) => {
+  try {
+    await ensureProfileSchema();
+    await db.execute('UPDATE users SET is_verified = TRUE WHERE id = ?', [req.user.id]);
+    res.json({ message: 'Verification badge enabled.' });
+  } catch (err) {
+    console.error('Verification update error:', err);
+    res.status(500).json({ message: 'Could not enable verification badge.' });
+  }
 };

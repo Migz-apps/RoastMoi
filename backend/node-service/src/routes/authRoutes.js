@@ -28,6 +28,9 @@ router.post('/reset-password',  authLimiter,            authController.resetPass
 router.post('/logout',  authController.logout);
 router.post('/refresh', authController.refresh);
 router.get('/me',  auth, authController.getMe);
+router.get('/profile', auth, authController.getProfileOverview);
+router.patch('/profile', auth, authController.updateProfile);
+router.post('/profile/verify', auth, authController.requestVerificationBadge);
 
 // Google OAuth
 router.get('/google',          googleAuth.googleRedirect);
