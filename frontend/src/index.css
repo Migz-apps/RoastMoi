@@ -41,7 +41,7 @@ body {
   background-color: var(--bg);
   color: var(--text);
   font-family: 'Quicksand', sans-serif;
-  overflow-x: hidden;
+  /* Removed overflow-x: hidden to allow standard desktop behavior */
   /* Smooth theme transition */
   transition: background-color 0.4s ease, color 0.4s ease;
 }
@@ -78,8 +78,21 @@ h1, h2, h3, button {
 }
 
 /* ─── Scrollbar ───────────────────────────────────────────────────────────── */
-.scrollbar-hide::-webkit-scrollbar { display: none; }
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+/* * Clean Desktop Scrollbar logic. 
+ * Removed the mobile-specific 'scrollbar-hide' class to ensure 
+ * standard desktop navigation is intuitive.
+ */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border-radius: 10px;
+  opacity: 0.3;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
 }

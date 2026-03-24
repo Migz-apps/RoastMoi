@@ -70,8 +70,12 @@ function App() {
         {/* Only show Sidebar if authenticated */}
         {isAuthenticated && <Sidebar user={user} />}
         
-        <main className={`flex-1 h-screen overflow-y-auto scrollbar-hide transition-all duration-500 pb-28 md:pb-0
-          ${isAuthenticated ? 'md:ml-20' : ''}`}>
+        {/* Cleaned up classes below: 
+            1. Removed 'pb-28' (no longer needed without mobile bottom nav)
+            2. Removed 'md:' prefix from 'ml-20' so it applies to all screens
+        */}
+        <main className={`flex-1 h-screen overflow-y-auto scrollbar-hide transition-all duration-500 
+          ${isAuthenticated ? 'ml-20' : ''}`}>
           
           <Routes>
             {/* Public Routes */}

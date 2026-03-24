@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, PlusSquare, Trophy, User, Users, LogOut, Search, Bell, MessagesSquare, Sparkles } from 'lucide-react';
-import api from '../api/axiosConfig'; // Import our new custom api
+import api from '../api/axiosConfig'; 
 import LogoutPopup from './LogoutPopup';
 
 const Sidebar = () => {
@@ -25,14 +25,14 @@ const Sidebar = () => {
 
   const items = [
     { icon: <Home size={22} />, label: "Home", to: "/" },
+    { icon: <Trophy size={22} />, label: "Standings", to: "/leaderboard" },
+    { icon: <Search size={22} />, label: "Search", to: "/search" },
     { icon: <PlusSquare size={22} />, label: "Post", to: "/post" },
     { icon: <Sparkles size={22} />, label: "Create", to: "/create" },
-    { icon: <Search size={22} />, label: "Search", to: "/search" },
     { icon: <Bell size={22} />, label: "Notifications", to: "/notifications" },
-    { icon: <MessagesSquare size={22} />, label: "Chat", to: "/chat" },
-    { icon: <Trophy size={22} />, label: "Standings", to: "/leaderboard" },
-    { icon: <User size={22} />, label: "Me", to: "/profile" },
     { icon: <Users size={22} />, label: "Groups", to: "/groups"},
+    { icon: <MessagesSquare size={22} />, label: "Chat", to: "/chat" },
+    { icon: <User size={22} />, label: "Profile", to: "/profile" },
   ];
 
   return (
@@ -44,7 +44,7 @@ const Sidebar = () => {
       <aside 
         onMouseEnter={() => setHover(true)} 
         onMouseLeave={() => setHover(false)}
-        className={`fixed left-4 top-4 bottom-4 transition-all duration-500 z-[95] hidden md:flex flex-col py-8 rounded-[2.5rem] shadow-2xl shadow-indigo-500/5
+        className={`fixed left-4 top-4 bottom-4 transition-all duration-500 z-[95] flex flex-col py-8 rounded-[2.5rem] shadow-2xl shadow-indigo-500/5
         ${hover ? 'w-64 bg-[var(--card)] border border-white/5' : 'w-20 bg-transparent'}`}
       >
         <div className={`mb-12 px-8 font-black text-2xl text-[var(--accent)] italic transition-all ${hover ? 'opacity-100' : 'opacity-0'}`}>
@@ -84,33 +84,6 @@ const Sidebar = () => {
           </button>
         </div>
       </aside>
-
-      <nav className="fixed bottom-3 left-3 right-3 md:hidden z-[95] bg-[var(--card)]/95 backdrop-blur-xl border border-white/10 rounded-2xl px-2 py-2 shadow-2xl">
-        <div className="flex items-center gap-1 overflow-x-auto scrollbar-hide">
-          {items.map((item, i) => {
-            const isActive = location.pathname === item.to;
-            return (
-              <Link
-                key={i}
-                to={item.to}
-                className={`min-w-16 px-3 py-2 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold uppercase tracking-wider transition-all ${
-                  isActive ? 'bg-[var(--accent)] text-white' : 'opacity-80'
-                }`}
-              >
-                {item.icon}
-                <span className="mt-1">{item.label}</span>
-              </Link>
-            );
-          })}
-          <button
-            onClick={() => setShowConfirm(true)}
-            className="min-w-16 px-3 py-2 rounded-xl flex flex-col items-center justify-center text-[10px] font-bold uppercase tracking-wider text-red-400"
-          >
-            <LogOut size={22} />
-            <span className="mt-1">Out</span>
-          </button>
-        </div>
-      </nav>
     </>
   );
 };
